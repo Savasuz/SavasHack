@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/services.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:webview_flutter/webview_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(MaterialApp(
   title: 'SUNETUZ',
@@ -36,12 +39,45 @@ class _SunetuzHomeState extends State<SunetuzHome> with WidgetsBindingObserver {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
   Timer? poll;
   bool fetching = false;
+  bool online = false;
+  final preferences = SharedPreferencesAsync();
+
+  Future<void> restoreStatus() async {
+    final active = await preferences.getBool('online') ?? false;
+    if (mounted) setState(() => online = active);
+  }
+
+  Future<void> editId() async {
+    final active = await showDialog<bool>(
+      context: context, builder: (_) => const IdDialog(),
+    );
+    if (active == null || !mounted) return;
+    await preferences.setBool('online', active);
+    if (mounted) setState(() => online = active);
+  }
+
+  void showRules() => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Foydalanish qoidalari'),
+      content: const Text(
+        'Sozlamalarda 17, 18 yoki 19 bilan boshlanadigan 10 xonali ID kiriting. '
+        'Online belgisi ID formatiga bog‘liq. O‘yinlardagi SCAN natijalari '
+        'ilovada tasodifiy tanlanadi. Natija kafolatlanmaydi.',
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Yopish')),
+      ],
+    ),
+  );
+
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     startPolling();
+    restoreStatus();
   }
 
   void startPolling() {
@@ -77,9 +113,10 @@ class _SunetuzHomeState extends State<SunetuzHome> with WidgetsBindingObserver {
     }
   }
 
-  void openGame(String game) => Navigator.of(context).push<void>(
-    MaterialPageRoute(builder: (_) => SunetuzScreen(game: game)),
-  );
+  void openGame(String game, String title, IconData icon) =>
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(builder: (_) => GameScreen(game: game, title: title, icon: icon)),
+      );
 
   Future<void> openLink(String key, Uri fallback) async {
     final uri = Uri.tryParse(remote.value[key]?.toString() ?? '');
@@ -104,6 +141,7 @@ class _SunetuzHomeState extends State<SunetuzHome> with WidgetsBindingObserver {
     appBar: AppBar(
       title: const Text('SUNETUZ'),
       actions: [
+        IconButton(tooltip: 'Sozlamalar', icon: const Icon(Icons.settings_outlined), onPressed: editId),
         IconButton(tooltip: 'Yangiliklar', icon: const Icon(Icons.notifications_none),
           onPressed: () => showDialog<void>(context: context, builder: (_) =>
             ValueListenableBuilder(
@@ -123,6 +161,17 @@ class _SunetuzHomeState extends State<SunetuzHome> with WidgetsBindingObserver {
       ],
     ),
     body: SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Chip(
+            avatar: Icon(Icons.circle, size: 12,
+              color: online ? Colors.lightGreenAccent : Colors.grey),
+            label: Text(online ? 'Online' : 'Offline'),
+          ),
+        ),
+      ),
       Card(
         color: const Color(0xff173653),
         child: ListTile(
@@ -148,14 +197,12 @@ class _SunetuzHomeState extends State<SunetuzHome> with WidgetsBindingObserver {
       ])
         Card(child: ListTile(
           leading: Icon(icon), title: Text(title),
-          trailing: const Icon(Icons.chevron_right), onTap: () => openGame(id),
+          trailing: const Icon(Icons.chevron_right), onTap: () => openGame(id, title, icon),
         )),
       const SizedBox(height: 16),
       OutlinedButton.icon(icon: const Icon(Icons.android), label: const Text('BetWinner APK'),
         onPressed: () => openLink('apkLink', apk)),
-      TextButton(onPressed: () => Navigator.of(context).push<void>(
-        MaterialPageRoute(builder: (_) => const SunetuzScreen())),
-        child: const Text('Sozlamalar va qoidalar')),
+      TextButton(onPressed: showRules, child: const Text('Qoidalar')),
     ])),
   );
 
@@ -284,104 +331,142 @@ class _AviatorScreenState extends State<AviatorScreen> {
   }
 }
 
-class SunetuzScreen extends StatefulWidget {
-  const SunetuzScreen({super.key, this.game});
-  final String? game;
+
+class IdDialog extends StatefulWidget {
+  const IdDialog({super.key});
 
   @override
-  State<SunetuzScreen> createState() => _SunetuzScreenState();
+  State<IdDialog> createState() => _IdDialogState();
 }
 
-class _SunetuzScreenState extends State<SunetuzScreen> {
-  static final home = Uri.parse('https://savasuz.github.io/SavasHack/');
-  static const background = Color(0xff081523);
+class _IdDialogState extends State<IdDialog> {
+  String id = '';
+  String? error;
 
-  late final WebViewController controller;
-  int progress = 0;
-  bool failed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    controller = WebViewController()
-      ..setBackgroundColor(background)
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(NavigationDelegate(
-        onPageStarted: (_) => update(() {
-          progress = 0;
-          failed = false;
-        }),
-        onPageFinished: (url) {
-          final game = widget.game;
-          if (game != null && Uri.tryParse(url)?.host == home.host) {
-            controller.runJavaScript('openGame(${jsonEncode(game)})');
-          }
-        },
-        onProgress: (value) => update(() => progress = value),
-        onWebResourceError: (error) {
-          if (error.isForMainFrame == true) update(() => failed = true);
-        },
-        onNavigationRequest: navigate,
-      ))
-      ..loadRequest(home);
-  }
-
-  void update(VoidCallback change) {
-    if (mounted) setState(change);
-  }
-
-  Future<NavigationDecision> navigate(NavigationRequest request) async {
-    final uri = Uri.tryParse(request.url);
-    if (!request.isMainFrame ||
-        (uri?.scheme == home.scheme && uri?.host == home.host && uri?.port == home.port && uri?.path == home.path)) {
-      return NavigationDecision.navigate;
+  void save() {
+    if (!RegExp(r'^1[789][0-9]{8}$').hasMatch(id)) {
+      setState(() => error = '17, 18 yoki 19 bilan boshlanadigan 10 ta raqam kiriting.');
+      return;
     }
-    if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
-      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!opened && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Havolani ochib bo‘lmadi')),
-        );
-      }
-    }
-    return NavigationDecision.prevent;
+    Navigator.pop(context, true);
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: background,
-    body: SafeArea(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          WebViewWidget(controller: controller),
-          if (!failed && progress < 100)
-            Align(
-              alignment: Alignment.topCenter,
-              child: LinearProgressIndicator(
-                value: progress == 0 ? null : progress / 100,
-              ),
-            ),
-          if (failed)
-            ColoredBox(
-              color: background,
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text('SUNETUZ ochilmadi'),
-                    const SizedBox(height: 12),
-                    FilledButton(
-                      onPressed: () => controller.loadRequest(home),
-                      child: const Text('Qayta urinish'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('BetWinner ID'),
+    content: TextField(
+      keyboardType: TextInputType.number,
+      maxLength: 10,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      decoration: InputDecoration(labelText: '10 xonali ID', errorText: error),
+      onChanged: (value) => setState(() {
+        id = value;
+        error = null;
+      }),
+      onSubmitted: (_) => save(),
     ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Offline')),
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Yopish')),
+      FilledButton(onPressed: save, child: const Text('Saqlash')),
+    ],
   );
 }
 
+class GameScreen extends StatefulWidget {
+  const GameScreen({super.key, required this.game, required this.title, required this.icon});
+  final String game;
+  final String title;
+  final IconData icon;
+
+  @override
+  State<GameScreen> createState() => _GameScreenState();
+}
+
+class _GameScreenState extends State<GameScreen> {
+  final random = Random();
+  Timer? scan;
+  int? selected;
+  bool scanning = false;
+
+  int get count => widget.game == 'thimbles' ? 3 : 5;
+
+  void start() {
+    setState(() {
+      selected = null;
+      scanning = true;
+    });
+    scan = Timer(const Duration(milliseconds: 700), () => setState(() {
+      selected = random.nextInt(count) + 1;
+      scanning = false;
+    }));
+  }
+
+  void reset() {
+    scan?.cancel();
+    setState(() {
+      selected = null;
+      scanning = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final result = selected;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final thimbles = widget.game == 'thimbles';
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.title),
+        actions: [
+          IconButton(tooltip: 'Qayta boshlash', onPressed: reset, icon: const Icon(Icons.restart_alt)),
+        ],
+      ),
+      body: SafeArea(child: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Card(child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 32, 12, 24),
+            child: Column(children: [
+              if (!thimbles)
+                Text('${result ?? 0}', style: const TextStyle(fontSize: 64, fontWeight: FontWeight.bold)),
+              Row(children: [
+                for (var index = 1; index <= count; index++)
+                  Expanded(child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: AnimatedContainer(
+                      duration: reduced ? Duration.zero : const Duration(milliseconds: 180),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      decoration: BoxDecoration(
+                        color: result == index ? colors.primaryContainer : colors.surface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: result == index ? colors.primary : colors.outlineVariant),
+                      ),
+                      child: Column(children: [Icon(widget.icon, size: 20), Text('$index')]),
+                    ),
+                  )),
+              ]),
+              const SizedBox(height: 20),
+              Semantics(liveRegion: true, child: Text(
+                scanning ? 'Natija tayyorlanmoqda…' : result == null ? 'Natija uchun SCAN tugmasini bosing.'
+                    : thimbles ? '$result-variant tanlandi' : '$result-qator tanlandi',
+                textAlign: TextAlign.center,
+              )),
+            ]),
+          )),
+          const SizedBox(height: 20),
+          FilledButton(onPressed: scanning ? null : start, child: const Text('SCAN')),
+          const SizedBox(height: 16),
+          const Text('Tasodifiy demo natijasi', textAlign: TextAlign.center),
+        ],
+      )),
+    );
+  }
+
+  @override
+  void dispose() {
+    scan?.cancel();
+    super.dispose();
+  }
+}
