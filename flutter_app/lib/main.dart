@@ -228,7 +228,9 @@ class _AviatorScreenState extends State<AviatorScreen> {
             final time = number(entry['time'] ?? entry['publishedAt'])?.toInt();
             final value = number(entry['value'])?.toDouble();
             if (time != null && value != null && value.isFinite && value >= 1 &&
-                (time < published || !active)) history.add((time, value));
+                (time < published || !active)) {
+              history.add((time, value));
+            }
           }
           history.sort((a, b) => b.$1.compareTo(a.$1));
         } else {
