@@ -1,7 +1,7 @@
-name: Build Android APK
+name: Build SUNETUZ Flutter APK
 on:
   push:
-    branches: [main, android-app]
+    branches: [android-app]
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,13 +13,28 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
         with:
-          gradle-version: "8.9"
-      - run: gradle assembleDebug
+          flutter-version: '3.32.8'
+          channel: stable
+      - name: Prepare Android project
+        run: |
+          flutter create --platforms=android --org uz.sunetuz --project-name mobile "${RUNNER_TEMP}/mobile"
+          cp flutter_app/pubspec.yaml "${RUNNER_TEMP}/mobile/pubspec.yaml"
+          cp flutter_app/lib/main.dart "${RUNNER_TEMP}/mobile/lib/main.dart"
+          cd "${RUNNER_TEMP}/mobile"
+          rm test/widget_test.dart
+          sed -i 's/android:label="mobile"/android:label="SUNETUZ"/' android/app/src/main/AndroidManifest.xml
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET" />' android/app/src/main/AndroidManifest.xml
+          mkdir -p android/app/src/main/res/drawable
+          cp "${GITHUB_WORKSPACE}/app/src/main/res/drawable/logo.xml" android/app/src/main/res/drawable/sunetuz.xml
+          sed -i 's|@mipmap/ic_launcher|@drawable/sunetuz|' android/app/src/main/AndroidManifest.xml
+          flutter pub get
+          flutter analyze
+          flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with:
-          name: SUNETUZ-Android
-          path: app/build/outputs/apk/debug/*.apk
+          name: SUNETUZ-Flutter-Android
+          path: ${{ runner.temp }}/mobile/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
