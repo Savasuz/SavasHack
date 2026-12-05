@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#02040b">
+<meta name="theme-color" content="#000000">
 <title>SUNET HACK — Game Analyzer</title>
 
 <style>
@@ -33,7 +33,7 @@
     height:100%;
     overflow:hidden;
     font-family:Arial,sans-serif;
-    background:#02040b;
+    background:#000000;
     color:var(--text);
   }
 
@@ -154,7 +154,7 @@
   .panel{
     width:100%;
     max-width:380px;
-    background:linear-gradient(145deg,rgba(13,30,54,.9),rgba(5,12,25,.84));
+    background:#081B46;
     border:1px solid var(--line);
     border-radius:28px;
     box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 44px rgba(24,119,255,.15),inset 0 1px 0 rgba(255,255,255,.06);
@@ -275,7 +275,7 @@
   .card{
     position:relative;
     overflow:hidden;
-    background:rgba(10,24,44,.78);
+    background:#081B46;
     border:1px solid var(--line);
     border-radius:20px;
     min-height:0;
@@ -291,7 +291,7 @@
     transition:transform .2s ease,border-color .2s ease,background .2s ease;
   }
 
-  .card:hover{transform:translateY(-3px);border-color:rgba(66,255,176,.6);background:rgba(14,34,57,.94)}
+  .card:hover{transform:translateY(-3px);border-color:rgba(66,255,176,.6);background:#081B46}
 
   .card img{
     position:absolute;
@@ -327,8 +327,8 @@
     text-align:left;
     display:flex;
     align-items:center;
-    background:#f7f9fc;
-    color:#101923;
+    background:#081B46;
+    color:#f4f8ff;
     text-shadow:none;
     font-size:15px;
   }
@@ -375,7 +375,7 @@
     width:100%;
     max-width:380px;
     min-height:620px;
-    background:linear-gradient(160deg,rgba(12,29,52,.92),rgba(4,11,24,.86));
+    background:#081B46;
     border:1px solid var(--line);
     border-radius:30px;
     box-shadow:0 30px 80px rgba(0,0,0,.48),0 0 45px rgba(24,119,255,.14),inset 0 1px 0 rgba(255,255,255,.06);
@@ -455,9 +455,7 @@
   .kamikaze-game,
   .swamp-game,
   .thimbles-game{
-    background:
-      radial-gradient(circle at 50% 28%,rgba(28,73,125,.2),transparent 42%),
-      linear-gradient(160deg,rgba(6,20,39,.98),rgba(1,5,13,.98));
+    background:#081B46;
   }
 
   .result-track{
@@ -2164,9 +2162,9 @@
 
   function renderStars(move){
     const bg = ctx.createRadialGradient(c.width*.72,0,0,c.width*.72,0,Math.max(c.width,c.height));
-    bg.addColorStop(0,"#0b1f3e");
-    bg.addColorStop(.45,"#050b19");
-    bg.addColorStop(1,"#010207");
+    bg.addColorStop(0,"#000000");
+    bg.addColorStop(.45,"#000000");
+    bg.addColorStop(1,"#000000");
     ctx.fillStyle = bg;
     ctx.fillRect(0,0,c.width,c.height);
     ctx.fillStyle = "white";
