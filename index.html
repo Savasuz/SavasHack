@@ -75,13 +75,17 @@
     overflow:hidden;
   }
 
-  .settings-icon{
+  .settings-icon,.settings-animation{
     width:46px;
     height:46px;
     display:block;
     border-radius:50%;
     object-fit:cover;
+    grid-area:1 / 1;
   }
+  .settings-animation{pointer-events:none}
+  .settings-animation:empty{display:none}
+  .settings.animation-ready .settings-icon{visibility:hidden}
 
   #status{
     position:fixed;
@@ -1054,7 +1058,7 @@
     .game{min-height:590px;border-radius:26px}
     .num{font-size:112px}
     .settings{top:calc(12px + var(--safe-top));left:calc(12px + var(--safe-left));width:44px;height:44px;font-size:24px}
-    .settings-icon{width:42px;height:42px}
+    .settings-icon,.settings-animation{width:42px;height:42px}
     .telegram{top:calc(12px + var(--safe-top));right:calc(12px + var(--safe-right));width:44px;height:44px}
     .telegram-icon{width:42px;height:42px}
     .language-switcher{top:calc(20px + var(--safe-top));right:calc(66px + var(--safe-right));height:28px}
@@ -1070,6 +1074,7 @@
 
 <div class="settings" onclick="setID()" aria-label="Sozlamalarni ochish">
   <img class="settings-icon" src="assets/settings-flat-v2.webp" alt="Sozlamalar">
+  <div class="settings-animation" aria-hidden="true"></div>
 </div>
 <div class="telegram" onclick="openTelegram()" aria-label="Telegram kanalini ochish">
   <img class="telegram-icon" src="assets/telegram-flat.jpeg" alt="Telegram">
@@ -2107,6 +2112,25 @@
   ensureActivityAnimation();
   ensureAviatorButtonAnimation();
   ensureInfoRulesAnimation();
+  if(window.lottie){
+    const container = document.querySelector(".settings-animation");
+    const animation = lottie.loadAnimation({
+      container,
+      renderer:"svg",
+      loop:!lowPowerMode,
+      autoplay:false,
+      path:"assets/profile-claus.json"
+    });
+    function syncSettingsAnimation(){
+      if(document.hidden || lowPowerMode) animation.pause();
+      else animation.play();
+    }
+    animation.addEventListener("DOMLoaded",()=>{
+      container.parentElement.classList.add("animation-ready");
+      syncSettingsAnimation();
+      document.addEventListener("visibilitychange",syncSettingsAnimation);
+    });
+  }
   nextActivityCount();
   scheduleActivityUpdate();
 
