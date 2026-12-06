@@ -40,6 +40,9 @@
   #snowBackground{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55;overflow:hidden}
   .screen,.game-wrap{position:relative;z-index:1}
   #snowBackground svg{display:block;width:100%;height:100%}
+  .fine-snow{position:absolute;top:-8px;border-radius:50%;background:#f4f8ff;box-shadow:0 0 2px rgba(255,255,255,.3);pointer-events:none;animation:fineSnow linear infinite;will-change:transform}
+  @keyframes fineSnow{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(var(--drift),50vh,0)}100%{transform:translate3d(0,calc(100vh + 16px),0)}}
+  @media(prefers-reduced-motion:reduce){.fine-snow{animation-play-state:paused}}
 
   html.low-power *{
     -webkit-backdrop-filter:none!important;
@@ -1072,6 +1075,18 @@
 <body>
 
 <div id="snowBackground" aria-hidden="true"></div>
+<script>
+(function(){
+ const bg=document.getElementById("snowBackground");
+ for(let i=0;i<38;i++){
+  const flake=document.createElement("i");
+  const size=1+Math.random()*2;
+  flake.className="fine-snow";
+  flake.style.cssText="left:"+Math.random()*100+"%;width:"+size+"px;height:"+size+"px;opacity:"+(0.35+Math.random()*.6)+";--drift:"+(Math.random()*48-24)+"px;animation-duration:"+(12+Math.random()*16)+"s;animation-delay:-"+Math.random()*28+"s";
+  bg.appendChild(flake);
+ }
+})();
+</script>
 
 <div class="settings" onclick="setID()" aria-label="Sozlamalarni ochish">
   <img class="settings-icon" src="assets/settings-flat-v2.webp" alt="Sozlamalar">
