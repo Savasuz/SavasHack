@@ -1150,9 +1150,10 @@
 <div id="aviatorModal" class="aviator-overlay hidden" onclick="closeAviator(event)">
   <div class="aviator-modal" role="dialog" aria-modal="true" aria-labelledby="aviatorTitle">
     <button class="aviator-close" type="button" onclick="closeAviator()" aria-label="Yopish">×</button>
-    <h2 id="aviatorTitle" class="aviator-title" aria-label="Aviator"><img class="aviator-title-logo" src="assets/aviator-logo.png" alt=""></h2>
-    <video id="aviatorVideo" controls playsinline muted loop preload="none" style="width:100%;max-height:75dvh;object-fit:contain;background:#000;border-radius:12px"></video>
-    <p id="aviatorVideoStatus">Hozircha video yo‘q</p>
+    <h2 id="aviatorTitle" style="margin:0 0 18px;text-align:center;color:#f4f8ff">TELEGRAM</h2>
+    <button type="button" onclick="openTelegram()" aria-label="Telegram kanal" style="display:block;margin:0 auto 20px;border:0;background:none;padding:0;cursor:pointer"><img src="assets/telegram-flat.jpeg" alt="Telegram" style="width:76px;height:76px;border-radius:22px;display:block"></button>
+    <button class="btn" type="button" onclick="openTelegram()" style="width:100%;margin:0 0 12px">Telegram kanal</button>
+    <a href="https://t.me/sunet" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;padding:14px;border-radius:14px;background:#99FF00;color:#07111f;font-weight:700;text-decoration:none">Admin · @sunet</a>
   </div>
 </div>
 
@@ -1651,16 +1652,6 @@
     }catch(_){
       telegramUrl=DEFAULT_TELEGRAM_URL;
     }
-    const video=document.getElementById("aviatorVideo");
-    const status=document.getElementById("aviatorVideoStatus");
-    let url="";
-    try{const u=new URL(data?.videoUrl||"");if(u.protocol==="https:")url=u.href}catch(_){}
-    if(video.dataset.url!==url){
-      video.dataset.url=url;
-      video.pause();video.removeAttribute("src");video.load();
-      if(url && !aviatorModal.classList.contains("hidden")){video.src=url;video.play().catch(()=>{})}
-    }
-    status.hidden=!!url;
     return;
     const current = data && data.current;
     const publishedAt = Number(current && current.publishedAt);
@@ -1850,8 +1841,6 @@
   function openAviator(){
     pauseSceneEffects();
     aviatorModal.classList.remove("hidden");
-    const video=document.getElementById("aviatorVideo");
-    if(video.dataset.url){video.src=video.dataset.url;video.play().catch(()=>{})}
     refreshRemoteAviator(true);
   }
 
@@ -1870,7 +1859,6 @@
   function closeAviator(event){
     if(event && event.target !== aviatorModal) return;
     aviatorModal.classList.add("hidden");
-    const video=document.getElementById("aviatorVideo");video.pause();video.removeAttribute("src");video.load();
     if(aviatorBackgroundLottie) aviatorBackgroundLottie.pause();
     if(aviatorWaitingLottie) aviatorWaitingLottie.pause();
     if(aviatorLoadingBlocksLottie) aviatorLoadingBlocksLottie.pause();
