@@ -1149,7 +1149,7 @@
   <div class="aviator-modal" role="dialog" aria-modal="true" aria-labelledby="aviatorTitle">
     <button class="aviator-close" type="button" onclick="closeAviator()" aria-label="Yopish">×</button>
     <h2 id="aviatorTitle" style="margin:0 0 18px;text-align:center;color:#f4f8ff">TELEGRAM</h2>
-    <button type="button" onclick="openTelegram()" aria-label="Telegram kanal" style="display:block;margin:0 auto 20px;border:0;background:none;padding:0;cursor:pointer"><span id="telegramModalAnimation" style="width:190px;height:110px;display:block"><img src="assets/telegram-flat.jpeg" alt="Telegram" style="width:76px;height:76px;border-radius:22px;margin:17px auto;display:block"></span></button>
+    <button type="button" onclick="openTelegram()" aria-label="Telegram kanal" style="display:block;margin:0 auto 20px;border:0;background:none;padding:0;cursor:pointer"><span id="telegramModalAnimation" style="width:190px;height:110px;display:block"></span></button>
     <button class="btn" type="button" onclick="openTelegram()" style="width:100%;margin:0 0 12px">Telegram kanal</button>
     <a href="https://t.me/sunet" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;padding:14px;border-radius:14px;background:#99FF00;color:#07111f;font-weight:700;text-decoration:none">Admin · @sunet</a>
   </div>
@@ -1618,7 +1618,7 @@
       if(!telegramModalLottie){
         const el=document.getElementById("telegramModalAnimation");
         telegramModalLottie=lottie.loadAnimation({container:el,renderer:"svg",loop:true,autoplay:false,path:"assets/telegram-modal.json",rendererSettings:{preserveAspectRatio:"xMidYMid meet"}});
-        telegramModalLottie.addEventListener("DOMLoaded",()=>{const img=el.querySelector("img");if(img)img.style.display="none";if(!document.hidden && !aviatorModal.classList.contains("hidden"))telegramModalLottie.play();});
+        telegramModalLottie.addEventListener("DOMLoaded",()=>{if(!document.hidden && !aviatorModal.classList.contains("hidden"))telegramModalLottie.play();});
       }
       telegramModalLottie.play();
     }
