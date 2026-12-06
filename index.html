@@ -1428,16 +1428,6 @@
   const aviatorModal = document.getElementById("aviatorModal");
 
   const infoRulesAnimation = document.getElementById("infoRulesAnimation");
-  const aviatorSignalBackground = document.getElementById("aviatorSignalBackground");
-  const aviatorWaitingAnimation = document.getElementById("aviatorWaitingAnimation");
-  const aviatorAnimation = document.getElementById("aviatorAnimation");
-  const aviatorLoadingBlocks = document.getElementById("aviatorLoadingBlocks");
-  const aviatorSplashAnimation = document.getElementById("aviatorSplashAnimation");
-  const aviatorSignal = document.getElementById("aviatorSignal");
-  const aviatorInstruction = document.getElementById("aviatorInstruction");
-  const aviatorCountdown = document.getElementById("aviatorCountdown");
-  const aviatorCountdownLabel = document.getElementById("aviatorCountdownLabel");
-  const aviatorHistory = document.getElementById("aviatorHistory");
   const idModal = document.getElementById("idModal");
   const idAnimation = document.getElementById("idAnimation");
   const betwinnerIdInput = document.getElementById("betwinnerIdInput");
@@ -1456,13 +1446,8 @@
   let androidModalLottie = null;
   let activityLottie = null;
   let activityTimer = null;
-  let aviatorLottie = null;
 
   let infoRulesLottie = null;
-  let aviatorBackgroundLottie = null;
-  let aviatorWaitingLottie = null;
-  let aviatorLoadingBlocksLottie = null;
-  let aviatorSplashLottie = null;
   let idLottieAnimation = null;
 
   function ensureAndroidButtonAnimation(){
@@ -1530,64 +1515,14 @@
     },(5+Math.random()*5)*60*1000);
   }
 
-  const AVIATOR_PAUSE = 60*1000;
-  const AVIATOR_COUNTDOWN = 2*60*1000;
-  const AVIATOR_SPLASH_MS = 8*1000;
-  const AVIATOR_INTERVAL = AVIATOR_PAUSE+AVIATOR_COUNTDOWN;
-  const AVIATOR_STORAGE_KEY = "sunetAviatorSignalV7Firebase";
   const AVIATOR_DB_URL = "https://sunetuz-aviator-admin-default-rtdb.asia-southeast1.firebasedatabase.app/aviator.json";
   const DEFAULT_BETWINNER_APK_URL = "https://bvwdcuyr2ogy.top/2HGX?p=%2Fmobile%2F";
   let betwinnerApkUrl = DEFAULT_BETWINNER_APK_URL;
   const DEFAULT_TELEGRAM_URL = "https://t.me/+B7nEGQy2FGxhODgy";
   let telegramUrl = DEFAULT_TELEGRAM_URL;
-  let aviatorState = null;
-  let aviatorRemoteActive = false;
-  let aviatorRemoteData = null;
   let aviatorRemoteRequest = null;
   const ANNOUNCEMENT_READ_KEY = "sunetAnnouncementReadV1";
   let currentAnnouncement = null;
-
-  function aviatorSignalForSlot(slot){
-    let value = (Number(slot)^0x9e3779b9)>>>0;
-    value ^= value<<13;
-    value ^= value>>>17;
-    value ^= value<<5;
-    return (120+(value>>>0)%101)/100;
-  }
-
-  function aviatorHistoryForSlot(slot,includeCurrent){
-    const firstSlot = includeCurrent ? slot : slot-1;
-    return Array.from({length:5},(_,index)=>{
-      const historySlot = firstSlot-index;
-      return {
-        value:aviatorSignalForSlot(historySlot),
-        time:historySlot*AVIATOR_INTERVAL
-      };
-    });
-  }
-
-  function createAviatorState(now=Date.now()){
-    const slot = Math.floor(now/AVIATOR_INTERVAL);
-    const currentAt = slot*AVIATOR_INTERVAL;
-    const pauseUntil = currentAt+AVIATOR_PAUSE;
-    return {
-      slot,
-      current:aviatorSignalForSlot(slot),
-      currentAt,
-      pauseUntil,
-      nextAt:currentAt+AVIATOR_INTERVAL,
-      history:aviatorHistoryForSlot(slot,now>=pauseUntil)
-    };
-  }
-
-  function saveAviatorState(){
-    localStorage.setItem(AVIATOR_STORAGE_KEY,JSON.stringify(aviatorState));
-  }
-
-  function loadAviatorState(){
-    aviatorState = createAviatorState();
-    saveAviatorState();
-  }
 
   function applyAnnouncement(item){
     const text = String(item && item.text || "").trim();
@@ -1616,6 +1551,7 @@
       localStorage.setItem(ANNOUNCEMENT_READ_KEY,currentAnnouncement.id);
       document.getElementById("messageBadge").classList.add("hidden");
     }
+    pauseSceneEffects();
     document.getElementById("announcementModal").classList.remove("hidden");
     if(window.lottie && !prefersReducedMotion){
       if(!christmasNewsAnimation) christmasNewsAnimation=lottie.loadAnimation({
@@ -1630,6 +1566,7 @@
     if(event && event.target !== modal) return;
     modal.classList.add("hidden");
     if(christmasNewsAnimation) christmasNewsAnimation.stop();
+    resumeSceneEffects();
   }
 
   function applyRemoteAviator(data){
@@ -1649,43 +1586,6 @@
     }catch(_){
       telegramUrl=DEFAULT_TELEGRAM_URL;
     }
-    return;
-    const current = data && data.current;
-    const publishedAt = Number(current && current.publishedAt);
-    const value = Number(current && current.value);
-    if(!Number.isFinite(publishedAt) || !Number.isFinite(value) || value < 1) return false;
-    const now = Date.now();
-    if(now >= publishedAt + AVIATOR_INTERVAL){
-      if(aviatorRemoteActive && Number(aviatorState?.currentAt) === publishedAt){
-        aviatorRemoteActive = false;
-        aviatorRemoteData = null;
-        aviatorState = createAviatorState(now);
-        saveAviatorState();
-        renderAviator();
-      }
-      return false;
-    }
-    const pauseUntil = publishedAt + AVIATOR_PAUSE;
-    const history = Object.values(data.history || {}).map(item=>({
-      value:Number(item && item.value),
-      time:Number(item && (item.time || item.publishedAt))
-    })).filter(item=>Number.isFinite(item.value) && item.value >= 1 && Number.isFinite(item.time))
-      .sort((a,b)=>b.time-a.time)
-      .filter(item=>item.time < publishedAt || now >= pauseUntil)
-      .slice(0,5);
-    aviatorRemoteData = data;
-    aviatorRemoteActive = true;
-    aviatorState = {
-      slot:"firebase-"+publishedAt,
-      current:value,
-      currentAt:publishedAt,
-      pauseUntil,
-      nextAt:publishedAt+AVIATOR_INTERVAL,
-      history
-    };
-    renderAviator();
-    tickAviator();
-    return true;
   }
 
   async function refreshRemoteAviator(force){
@@ -1710,131 +1610,6 @@
     return currentLanguage === "ru" ? "ru-RU" : currentLanguage === "en" ? "en-GB" : "uz-UZ";
   }
 
-  function renderAviator(){
-    if(!aviatorState) return;
-    const coefficient = aviatorState.current.toFixed(2);
-    const signalTime = new Date(aviatorState.currentAt).toLocaleTimeString(aviatorLocale(),{hour:"2-digit",minute:"2-digit"});
-    aviatorSignal.textContent = coefficient+"x";
-    aviatorInstruction.textContent = t("aviatorInstruction",signalTime,coefficient);
-    aviatorHistory.innerHTML = aviatorState.history.slice(0,5).map(item=>{
-      const time = new Date(item.time).toLocaleTimeString(aviatorLocale(),{hour:"2-digit",minute:"2-digit"});
-      return `<div class="aviator-history-item"><span class="aviator-history-x">${Number(item.value).toFixed(2)}x</span><span class="aviator-history-time">${time}</span></div>`;
-    }).join("");
-  }
-
-  function tickAviator(){
-    if(!aviatorState) return;
-    const now = Date.now();
-    if(aviatorRemoteActive && now >= aviatorState.nextAt){
-      aviatorRemoteActive = false;
-      aviatorRemoteData = null;
-      aviatorState = createAviatorState(now);
-      saveAviatorState();
-      renderAviator();
-    }
-    if(!aviatorRemoteActive){
-      const slot = Math.floor(now/AVIATOR_INTERVAL);
-      const includeCurrent = now >= slot*AVIATOR_INTERVAL+AVIATOR_PAUSE;
-      const firstHistoryTime = (includeCurrent ? slot : slot-1)*AVIATOR_INTERVAL;
-      if(aviatorState.slot!==slot || Number(aviatorState.history[0]?.time)!==firstHistoryTime){
-        aviatorState = createAviatorState(now);
-        saveAviatorState();
-        renderAviator();
-      }
-    }else if(aviatorRemoteData && now >= aviatorState.pauseUntil && aviatorState.history[0]?.time !== aviatorState.currentAt){
-      applyRemoteAviator(aviatorRemoteData);
-    }
-    const isPause = now < aviatorState.pauseUntil;
-    const showWaiting = !isPause;
-    if(isPause){
-      const liveSignalTime = new Date(now).toLocaleTimeString(aviatorLocale(),{hour:"2-digit",minute:"2-digit"});
-      aviatorInstruction.textContent = t("aviatorInstruction",liveSignalTime,aviatorState.current.toFixed(2));
-    }
-    const waitingElapsed = Math.max(0,now-aviatorState.pauseUntil);
-    const waitingRemaining = Math.max(0,aviatorState.nextAt-now);
-    const showSplash = showWaiting && waitingRemaining > 0 && (waitingElapsed < AVIATOR_SPLASH_MS || waitingRemaining <= AVIATOR_SPLASH_MS);
-    const showBlocks = showWaiting && !showSplash;
-    aviatorSignal.style.display = showWaiting ? "none" : "flex";
-    aviatorAnimation.style.display = showWaiting ? "none" : "block";
-    aviatorInstruction.style.visibility = showWaiting ? "hidden" : "visible";
-    const splashWasActive = aviatorSplashAnimation.classList.contains("active");
-    aviatorLoadingBlocks.classList.toggle("active",showBlocks);
-    aviatorSplashAnimation.classList.toggle("active",showSplash);
-    if(aviatorLoadingBlocksLottie){
-      if(showBlocks) aviatorLoadingBlocksLottie.play();
-      else aviatorLoadingBlocksLottie.pause();
-    }
-    if(aviatorSplashLottie){
-      if(showSplash && !splashWasActive) aviatorSplashLottie.goToAndPlay(0,true);
-      else if(!showSplash && splashWasActive) aviatorSplashLottie.goToAndStop(0,true);
-    }
-    if(aviatorLottie){
-      if(isPause) aviatorLottie.play();
-      else aviatorLottie.pause();
-    }
-    const remaining = Math.max(0,(isPause ? aviatorState.pauseUntil : aviatorState.nextAt)-now);
-    aviatorCountdownLabel.textContent = isPause ? t("signalPause") : t("nextSignal");
-    const minutes = Math.floor(remaining/60000);
-    const seconds = Math.floor((remaining%60000)/1000);
-    aviatorCountdown.textContent = String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0");
-  }
-
-  function ensureAviatorAnimation(){
-    if(!window.lottie) return;
-    if(!aviatorBackgroundLottie){
-      aviatorBackgroundLottie = lottie.loadAnimation({
-        container:aviatorSignalBackground,
-        renderer:"svg",
-        rendererSettings:{preserveAspectRatio:"xMidYMid slice"},
-        loop:!lowPowerMode,
-        autoplay:false,
-        path:"assets/pkg-background.json?v=1"
-      });
-    }
-    if(!aviatorWaitingLottie){
-      aviatorWaitingLottie = lottie.loadAnimation({
-        container:aviatorWaitingAnimation,
-        renderer:"svg",
-        loop:!lowPowerMode,
-        autoplay:false,
-        path:"assets/waiting.json?v=2"
-      });
-    }
-    if(!aviatorLoadingBlocksLottie){
-      aviatorLoadingBlocksLottie = lottie.loadAnimation({
-        container:aviatorLoadingBlocks,
-        renderer:"svg",
-        rendererSettings:{preserveAspectRatio:"xMidYMid meet"},
-        loop:true,
-        autoplay:false,
-        path:"assets/loading-blocks.json?v=3"
-      });
-    }
-    if(!aviatorSplashLottie){
-      aviatorSplashLottie = lottie.loadAnimation({
-        container:aviatorSplashAnimation,
-        renderer:"svg",
-        rendererSettings:{preserveAspectRatio:"xMidYMid meet"},
-        loop:false,
-        autoplay:false,
-        path:"assets/aviator/splash.json?v=1"
-      });
-    }
-    if(!aviatorLottie){
-      aviatorLottie = lottie.loadAnimation({
-        container:aviatorAnimation,
-        renderer:"svg",
-        loop:!lowPowerMode,
-        autoplay:false,
-        path:"assets/loader-teyyare.json?v=c50a7fa"
-      });
-    }
-    aviatorBackgroundLottie.play();
-    aviatorWaitingLottie.play();
-    aviatorLottie.play();
-    tickAviator();
-  }
-
   let telegramModalLottie = null;
   function openAviator(){
     pauseSceneEffects();
@@ -1842,8 +1617,8 @@
     if(window.lottie && !prefersReducedMotion){
       if(!telegramModalLottie){
         const el=document.getElementById("telegramModalAnimation");
-        telegramModalLottie=lottie.loadAnimation({container:el,renderer:"svg",loop:true,autoplay:false,path:"assets/telegram-modal.json",rendererSettings:{preserveAspectRatio:"xMidYMid slice"}});
-        telegramModalLottie.addEventListener("DOMLoaded",()=>{const img=el.querySelector("img");if(img)img.style.display="none";if(!aviatorModal.classList.contains("hidden"))telegramModalLottie.play();});
+        telegramModalLottie=lottie.loadAnimation({container:el,renderer:"svg",loop:true,autoplay:false,path:"assets/telegram-modal.json",rendererSettings:{preserveAspectRatio:"xMidYMid meet"}});
+        telegramModalLottie.addEventListener("DOMLoaded",()=>{const img=el.querySelector("img");if(img)img.style.display="none";if(!document.hidden && !aviatorModal.classList.contains("hidden"))telegramModalLottie.play();});
       }
       telegramModalLottie.play();
     }
@@ -1855,11 +1630,6 @@
     if(event && event.target !== aviatorModal) return;
     aviatorModal.classList.add("hidden");
     if(telegramModalLottie) telegramModalLottie.pause();
-    if(aviatorBackgroundLottie) aviatorBackgroundLottie.pause();
-    if(aviatorWaitingLottie) aviatorWaitingLottie.pause();
-    if(aviatorLoadingBlocksLottie) aviatorLoadingBlocksLottie.pause();
-    if(aviatorSplashLottie) aviatorSplashLottie.pause();
-    if(aviatorLottie) aviatorLottie.pause();
     resumeSceneEffects();
   }
 
@@ -2185,7 +1955,7 @@
   }
 
   function hasOpenModal(){
-    return [rulesModal,downloadModal,aviatorModal,idModal].some(modal=>!modal.classList.contains("hidden"));
+    return [rulesModal,downloadModal,aviatorModal,idModal,document.getElementById("announcementModal")].some(modal=>!modal.classList.contains("hidden"));
   }
 
   function pauseSceneEffects(){
@@ -2204,8 +1974,7 @@
   document.addEventListener("visibilitychange",()=>{
     if(document.hidden){
       pauseSceneEffects();
-      [rulesRobotAnimation,warningLottieAnimation,androidModalLottie,aviatorBackgroundLottie,
-       aviatorWaitingLottie,aviatorLottie,aviatorLoadingBlocksLottie,aviatorSplashLottie,
+      [rulesRobotAnimation,warningLottieAnimation,androidModalLottie,telegramModalLottie,christmasNewsAnimation,
        idLottieAnimation].forEach(animation=>{
         if(animation) animation.pause();
       });
@@ -2213,10 +1982,10 @@
     }
 
     resumeSceneEffects();
-    tickAviator();
     refreshRemoteAviator(true);
     if(!rulesModal.classList.contains("hidden")) ensureRulesAnimations();
-    if(!aviatorModal.classList.contains("hidden")) ensureAviatorAnimation();
+    if(!aviatorModal.classList.contains("hidden") && telegramModalLottie) telegramModalLottie.play();
+    if(!document.getElementById("announcementModal").classList.contains("hidden") && christmasNewsAnimation) christmasNewsAnimation.play();
     if(!downloadModal.classList.contains("hidden")) ensureAndroidModalAnimation();
     if(!idModal.classList.contains("hidden")) ensureIdAnimation();
   });
