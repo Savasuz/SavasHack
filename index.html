@@ -37,11 +37,8 @@
     color:var(--text);
   }
 
-  canvas{
-    position:fixed;
-    inset:0;
-    z-index:-1;
-  }
+  #snowBackground{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.32;overflow:hidden}
+  #snowBackground canvas{display:block;width:100%;height:100%}
 
   html.low-power *{
     -webkit-backdrop-filter:none!important;
@@ -1073,7 +1070,7 @@
 </head>
 <body>
 
-<canvas id="stars"></canvas>
+<div id="snowBackground" aria-hidden="true"></div>
 
 <div class="settings" onclick="setID()" aria-label="Sozlamalarni ochish">
   <img class="settings-icon" src="assets/settings-flat-v2.webp" alt="Sozlamalar">
@@ -2138,70 +2135,23 @@
   nextActivityCount();
   scheduleActivityUpdate();
 
-  /* lightweight star background */
-  const c = document.getElementById("stars");
-  const ctx = c.getContext("2d",{alpha:false});
-  const STAR_FPS = lowPowerMode ? 0 : 24;
-  const starCount = prefersReducedMotion ? 14 : (lowPowerMode ? 20 : 60);
-  let stars = [];
-  let starsFrame = null;
-  let lastStarFrame = 0;
-
-  function rebuildStars(){
-    stars = Array.from({length:starCount},()=>({
-      x:Math.random()*c.width,
-      y:Math.random()*c.height
-    }));
-  }
-
-  function resize(){
-    c.width = Math.max(1,window.innerWidth);
-    c.height = Math.max(1,window.innerHeight);
-    rebuildStars();
-    renderStars(false);
-  }
-
-  function renderStars(move){
-    const bg = ctx.createRadialGradient(c.width*.72,0,0,c.width*.72,0,Math.max(c.width,c.height));
-    bg.addColorStop(0,"#000000");
-    bg.addColorStop(.45,"#000000");
-    bg.addColorStop(1,"#000000");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0,0,c.width,c.height);
-    ctx.fillStyle = "white";
-    stars.forEach(star=>{
-      ctx.fillRect(star.x,star.y,lowPowerMode?1:2,lowPowerMode?1:2);
-      if(move){
-        star.y += .45;
-        if(star.y>c.height){
-          star.y=0;
-          star.x=Math.random()*c.width;
-        }
-      }
-    });
-  }
-
-  function drawStars(timestamp=0){
-    if(document.hidden || hasOpenModal()){
-      starsFrame=null;
-      return;
-    }
-    const frameInterval=STAR_FPS ? 1000/STAR_FPS : Infinity;
-    if(!timestamp || timestamp-lastStarFrame>=frameInterval){
-      lastStarFrame=timestamp;
-      renderStars(STAR_FPS>0);
-    }
-    starsFrame=STAR_FPS>0 ? requestAnimationFrame(drawStars) : null;
-  }
-
+  /* Subtle snow background */
+  let snowAnimation = null;
   function stopStars(){
-    if(starsFrame) cancelAnimationFrame(starsFrame);
-    starsFrame=null;
+    if(snowAnimation) snowAnimation.pause();
   }
-
   function startStars(){
-    if(document.hidden || hasOpenModal() || starsFrame) return;
-    drawStars(0);
+    if(document.hidden || hasOpenModal() || prefersReducedMotion || !window.lottie) return;
+    if(!snowAnimation){
+      snowAnimation = lottie.loadAnimation({
+        container:document.getElementById("snowBackground"),
+        renderer:"canvas", loop:true, autoplay:false,
+        path:"assets/snow.json",
+        rendererSettings:{preserveAspectRatio:"xMidYMid slice",clearCanvas:true}
+      });
+      snowAnimation.setSpeed(.55);
+    }
+    snowAnimation.play();
   }
 
   function pauseMenuAnimations(){
@@ -2232,8 +2182,6 @@
     resumeMenuAnimations();
   }
 
-  resize();
-  window.addEventListener("resize",resize,{passive:true});
   startStars();
 
   document.addEventListener("visibilitychange",()=>{
