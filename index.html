@@ -40,10 +40,6 @@
   #snowBackground{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55;overflow:hidden}
   .screen,.game-wrap{position:relative;z-index:1}
   #snowBackground svg{display:block;width:100%;height:100%}
-  #snowBackground span{position:absolute;top:-25px;color:#eaf5ff;animation:sunetSnow linear infinite;will-change:transform}
-  @keyframes sunetSnow{from{transform:translate3d(0,0,0)}to{transform:translate3d(24px,calc(100dvh + 50px),0)}}
-  #snowBackground.snow-ready span{display:none}
-  @media(prefers-reduced-motion:reduce){#snowBackground span{animation-play-state:paused}}
 
   html.low-power *{
     -webkit-backdrop-filter:none!important;
@@ -1076,17 +1072,6 @@
 <body>
 
 <div id="snowBackground" aria-hidden="true"></div>
-<script>
-(function(){
- const bg=document.getElementById("snowBackground");
- for(let i=0;i<32;i++){
-  const flake=document.createElement("span");
-  flake.textContent=i%4===0?"❄":"•";
-  flake.style.cssText="left:"+((i*37.13)%100)+"%;font-size:"+(i%4===0?10+i%5:3+i%4)+"px;animation-duration:"+(13+i%11)+"s;animation-delay:-"+(i*.91)+"s;opacity:"+(0.35+i%5*.11);
-  bg.appendChild(flake);
- }
-})();
-</script>
 
 <div class="settings" onclick="setID()" aria-label="Sozlamalarni ochish">
   <img class="settings-icon" src="assets/settings-flat-v2.webp" alt="Sozlamalar">
@@ -2162,13 +2147,12 @@
       snowAnimation = lottie.loadAnimation({
         container:document.getElementById("snowBackground"),
         renderer:"svg", loop:true, autoplay:false,
-        path:"assets/snow.json?v=2",
+        path:"assets/snow.json?v=3",
         rendererSettings:{preserveAspectRatio:"none"}
       });
       snowAnimation.setSpeed(.55);
       snowAnimation.addEventListener("DOMLoaded",()=>{
         if(!prefersReducedMotion) snowAnimation.play();
-        // Keep subtle fallback flakes visible until the animation is actually rendering.
       });
     }
     if(prefersReducedMotion) snowAnimation.goToAndStop(75,true);
