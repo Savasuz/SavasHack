@@ -197,7 +197,7 @@
   .notification-header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
   .notification-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:13px;background:rgba(51,214,255,.08);border:1px solid rgba(51,214,255,.18);color:#65d8ff}
   .notification-icon svg{width:23px;height:23px}
-  #christmasNews{width:100%;aspect-ratio:1125/292;margin:-5px 0 12px;pointer-events:none;overflow:hidden}
+  #christmasNews{width:100%;aspect-ratio:1125/291.60946245652787;margin:-5px 0 12px;pointer-events:none;overflow:hidden}
   #christmasNews:empty{display:none}
   .notification-title{margin:0;font-size:20px;font-weight:750;letter-spacing:-.3px}
   .notification-text{margin:0;padding:15px 0;border-top:1px solid rgba(140,180,230,.12);color:#e9f2ff;font-size:16px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -1642,7 +1642,7 @@
     document.getElementById("announcementModal").classList.remove("hidden");
     if(window.lottie && !prefersReducedMotion){
       if(!christmasNewsAnimation) christmasNewsAnimation=lottie.loadAnimation({
-        container:document.getElementById("christmasNews"),renderer:"svg",loop:!lowPowerMode,autoplay:false,path:"assets/christmas-news.json"
+        container:document.getElementById("christmasNews"),renderer:"svg",loop:!lowPowerMode,autoplay:false,path:"assets/christmas-news.json?v=full"
       });
       christmasNewsAnimation.goToAndPlay(0,true);
     }
