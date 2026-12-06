@@ -61,14 +61,10 @@ button:disabled{opacity:.55;cursor:wait}.hidden{display:none!important}
       </button>
     </nav>
     <section id="aviatorPanel" class="admin-panel">
-      <div class="current">
-        <span>Hozirgi umumiy signal</span>
-        <strong id="currentValue">—</strong>
-        <span id="currentTime" class="meta">Signal hali yuborilmagan</span>
-      </div>
-      <label for="coefficient">Yangi koeffitsient</label>
-      <input id="coefficient" type="number" inputmode="decimal" min="1.01" max="100" step="0.01" placeholder="Masalan: 1.85">
-      <button id="publishBtn" type="button">Hammaga signal yuborish</button>
+      <label for="aviatorFile">Galereyadan MP4 video tanlash</label>
+      <input id="aviatorFile" type="file" accept="video/mp4">
+      <video id="aviatorPreview" controls playsinline style="width:100%;max-height:320px;display:none"></video>
+      <button id="publishBtn" type="button">Videoni yuklash</button>
       <p id="publishStatus" class="status"></p>
     </section>
     <section id="messagePanel" class="admin-panel hidden">
@@ -108,6 +104,7 @@ button:disabled{opacity:.55;cursor:wait}.hidden{display:none!important}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
 <script>
 const ADMIN_EMAIL="rubekdeveloper@gmail.com";
 const firebaseConfig={
@@ -139,12 +136,6 @@ $("messageTab").onclick=()=>openPanel("message");
 $("apkTab").onclick=()=>openPanel("apk");
 $("telegramTab").onclick=()=>openPanel("telegram");
 db.ref(".info/serverTimeOffset").on("value",snap=>{serverOffset=Number(snap.val())||0});
-db.ref("aviator/current").on("value",snap=>{
-  const item=snap.val();
-  if(!item){$("currentValue").textContent="—";$("currentTime").textContent="Signal hali yuborilmagan";return}
-  $("currentValue").textContent=Number(item.value).toFixed(2)+"x";
-  $("currentTime").textContent=new Date(Number(item.publishedAt)).toLocaleString("uz-UZ");
-});
 db.ref("aviator/announcement").on("value",snap=>{
   const item=snap.val();
   const exists=Boolean(item&&item.text);
@@ -180,26 +171,29 @@ $("loginBtn").onclick=async()=>{
   $("loginBtn").disabled=false;
 };
 $("password").addEventListener("keydown",e=>{if(e.key==="Enter")$("loginBtn").click()});
+let previewUrl="";
+$("aviatorFile").onchange=()=>{
+  if(previewUrl) URL.revokeObjectURL(previewUrl);
+  const file=$("aviatorFile").files[0];
+  if(!file){$("aviatorPreview").style.display="none";return}
+  previewUrl=URL.createObjectURL(file);
+  $("aviatorPreview").src=previewUrl;
+  $("aviatorPreview").style.display="block";
+};
 $("publishBtn").onclick=async()=>{
-  const value=Number(String($("coefficient").value).replace(",","."));
-  if(!Number.isFinite(value)||value<1.01||value>100){show("publishStatus","1.01 dan 100 gacha koeffitsient kiriting");return}
-  $("publishBtn").disabled=true; show("publishStatus","Yuborilmoqda...");
+  const file=$("aviatorFile").files[0];
+  if(!auth.currentUser || !file || !/\.mp4$/i.test(file.name) || file.size>100*1024*1024){show("publishStatus","MP4 video tanlang (100 MB gacha)");return}
+  $("publishBtn").disabled=true;
   try{
-    const now=Date.now()+serverOffset;
-    await db.ref("aviator").transaction(data=>{
-      data=data||{};
-      const history=data.history||{};
-      history["s"+now]={value:Number(value.toFixed(2)),time:now};
-      const keys=Object.keys(history).sort((a,b)=>(history[b].time||0)-(history[a].time||0));
-      keys.slice(5).forEach(key=>delete history[key]);
-      data.current={value:Number(value.toFixed(2)),publishedAt:now};
-      data.history=history;
-      return data;
-    });
-    $("coefficient").value="";
-    show("publishStatus","Signal hammaga yuborildi",true);
-  }catch(_){show("publishStatus","Signal yuborilmadi. Internetni tekshiring")}
-  $("publishBtn").disabled=false;
+    const ref=firebase.storage().ref("aviator-videos/"+Date.now()+".mp4");
+    const task=ref.put(file,{contentType:"video/mp4"});
+    task.on("state_changed",snap=>show("publishStatus","Yuklanmoqda: "+Math.round(snap.bytesTransferred/snap.totalBytes*100)+"%"));
+    await task;
+    const url=await ref.getDownloadURL();
+    await db.ref("aviator/videoUrl").set(url);
+    show("publishStatus","Video hammaga joylandi",true);
+  }catch(e){show("publishStatus","Yuklashda xato: "+(e.code||e.message))}
+  finally{$("publishBtn").disabled=false}
 };
 $("messagePublishBtn").onclick=async()=>{
   const text=$("announcement").value.trim();
