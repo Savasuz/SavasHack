@@ -1958,7 +1958,7 @@
   const statusEl = document.getElementById("status");
   const BETWINNER_ID_KEY = "sunetBetwinnerId";
   const savedBetwinnerId = localStorage.getItem(BETWINNER_ID_KEY) || "";
-  let active = /^(?:17|18|19)\d{8}$/.test(savedBetwinnerId);
+  let active = /^(?:19|20)\d{8}$/.test(savedBetwinnerId);
   let statusAnimation = null;
   let lastStatusState = null;
 
@@ -1996,7 +1996,7 @@
     const id = betwinnerIdInput.value.trim();
     if(!id) return;
 
-    active = /^(?:17|18|19)\d{8}$/.test(id);
+    active = /^(?:19|20)\d{8}$/.test(id);
     if(active) localStorage.setItem(BETWINNER_ID_KEY,id);
     else localStorage.removeItem(BETWINNER_ID_KEY);
     updateStatus();
