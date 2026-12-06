@@ -39,8 +39,10 @@
 
   #snowBackground{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55;overflow:hidden}
   .screen,.game-wrap{position:relative;z-index:1}
-  #snowBackground svg{display:block;width:100%;height:100%}
-  .fine-snow{position:absolute;top:-8px;border-radius:50%;background:#f4f8ff;box-shadow:0 0 2px rgba(255,255,255,.3);pointer-events:none;animation:fineSnow linear infinite;will-change:transform}
+  #snowBackground svg,#snowBackground canvas{display:block;width:100%;height:100%}
+  #snowBackground.snow-ready .fine-snow{display:none}
+  #snowBackground.snow-paused .fine-snow{animation-play-state:paused}
+  .fine-snow{position:absolute;top:-8px;border-radius:50%;background:#f4f8ff;box-shadow:0 0 2px rgba(255,255,255,.3);pointer-events:none;animation:fineSnow linear infinite}
   @keyframes fineSnow{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(var(--drift),50vh,0)}100%{transform:translate3d(0,calc(100vh + 16px),0)}}
   @media(prefers-reduced-motion:reduce){.fine-snow{animation-play-state:paused}}
 
@@ -1078,7 +1080,8 @@
 <script>
 (function(){
  const bg=document.getElementById("snowBackground");
- for(let i=0;i<38;i++){
+ const count=(navigator.hardwareConcurrency && navigator.hardwareConcurrency<=4)?20:32;
+ for(let i=0;i<count;i++){
   const flake=document.createElement("i");
   const size=1+Math.random()*2;
   flake.className="fine-snow";
@@ -1879,7 +1882,7 @@
   tickAviator();
   refreshRemoteAviator(true);
   setInterval(()=>{if(!document.hidden) tickAviator()},1000);
-  setInterval(()=>refreshRemoteAviator(false),10000);
+  setInterval(()=>{if(!document.hidden) refreshRemoteAviator(false)},10000);
 
   function ensureAndroidModalAnimation(){
     if(!window.lottie) return;
@@ -2151,27 +2154,38 @@
   nextActivityCount();
   scheduleActivityUpdate();
 
-  /* Subtle snow background */
+  /* Snow: lightweight fallback until the original animation is ready. */
   let snowAnimation = null;
+  let snowReady = false;
+  const snowBackground = document.getElementById("snowBackground");
   function stopStars(){
+    snowBackground.classList.add("snow-paused");
     if(snowAnimation) snowAnimation.pause();
   }
   function startStars(){
-    if(document.hidden || !window.lottie) return;
+    if(document.hidden || hasOpenModal()) return;
+    snowBackground.classList.remove("snow-paused");
+    if(lowPowerMode || window.innerWidth<window.innerHeight || !window.lottie) return;
     if(!snowAnimation){
-      snowAnimation = lottie.loadAnimation({
-        container:document.getElementById("snowBackground"),
-        renderer:"svg", loop:true, autoplay:false,
+      const layer=document.createElement("div");
+      layer.style.cssText="position:absolute;inset:0";
+      snowBackground.appendChild(layer);
+      snowAnimation=lottie.loadAnimation({
+        container:layer, renderer:"canvas", loop:true, autoplay:false,
         path:"assets/snow.json?v=3",
-        rendererSettings:{preserveAspectRatio:"none"}
+        rendererSettings:{preserveAspectRatio:"xMidYMid slice",clearCanvas:true}
       });
       snowAnimation.setSpeed(.55);
       snowAnimation.addEventListener("DOMLoaded",()=>{
-        if(!prefersReducedMotion) snowAnimation.play();
+        snowReady=true;
+        snowBackground.classList.add("snow-ready");
+        if(!document.hidden && !hasOpenModal()) snowAnimation.play();
+      });
+      snowAnimation.addEventListener("data_failed",()=>{
+        snowBackground.classList.remove("snow-ready");
       });
     }
-    if(prefersReducedMotion) snowAnimation.goToAndStop(75,true);
-    else snowAnimation.play();
+    if(snowReady) snowAnimation.play();
   }
 
   function pauseMenuAnimations(){
