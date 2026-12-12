@@ -1662,7 +1662,7 @@
   rulesAudio.addEventListener("pause",syncRulesAudio);
   rulesAudio.addEventListener("ended",syncRulesAudio);
   function selectRulesAudio(){
-    const src=currentLanguage==="ru" ? "assets/Ruscha%20shartlar.mp3" : "assets/Assalomu%20Aleykum!.mp3";
+    const src=currentLanguage==="en" ? "assets/Ingilizcha%20shartlar.mp3" : currentLanguage==="ru" ? "assets/Ruscha%20shartlar.mp3" : "assets/Assalomu%20Aleykum!.mp3";
     if(rulesAudio.getAttribute("src")!==src){
       rulesAudio.pause();
       rulesAudio.setAttribute("src",src);
