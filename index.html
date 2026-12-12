@@ -1749,8 +1749,6 @@
 
   function saveID(){
     const id = betwinnerIdInput.value.trim();
-    if(!id) return;
-
     active = /^(?:19|20)\d{8}$/.test(id);
     if(active) localStorage.setItem(BETWINNER_ID_KEY,id);
     else localStorage.removeItem(BETWINNER_ID_KEY);
@@ -1777,6 +1775,7 @@
   updateStatus();
 
   function hideAll(){
+    cancelScan();
     menuScreen.classList.add("hidden");
     pauseMenuAnimations();
     appleScreen.style.display = "none";
@@ -1805,20 +1804,24 @@
     cells.forEach((cell,index)=>cell.classList.toggle("selected",index===val-1));
   }
 
+  let scanTimer=null;
+  function cancelScan(){clearInterval(scanTimer);scanTimer=null;}
   function spinNum(numId, tipId, max, trackId){
+    cancelScan();
     let i = 0;
     const el = document.getElementById(numId);
     const tip = document.getElementById(tipId);
     tip.dataset.state = "analyzing";
     tip.innerText = t("analyzing");
 
-    const inter = setInterval(()=>{
+    const inter = scanTimer = setInterval(()=>{
       const val = Math.floor(Math.random()*max)+1;
       el.innerText = val;
       markTrack(trackId,val);
       i++;
       if(i > 10){
         clearInterval(inter);
+        scanTimer=null;
         tip.dataset.state = "result";
         tip.dataset.resultValue = val;
         tip.innerText = t("rowResult",val);
@@ -1827,6 +1830,7 @@
   }
 
   function resetNum(numId, tipId, trackId){
+    cancelScan();
     const numberEl = document.getElementById(numId);
     numberEl.innerText = 0;
     const tip = document.getElementById(tipId);
@@ -1837,19 +1841,21 @@
   }
 
   function spinThimbles(){
+    cancelScan();
     let i = 0;
     const tip = document.getElementById("thimblesTip");
     const cups = [document.getElementById("cup1"), document.getElementById("cup2"), document.getElementById("cup3")];
     tip.dataset.state = "analyzing";
     tip.innerText = t("analyzing");
 
-    const inter = setInterval(()=>{
+    const inter = scanTimer = setInterval(()=>{
       const val = Math.floor(Math.random()*3)+1;
       cups.forEach(c=>c.classList.remove("active"));
       document.getElementById("cup"+val).classList.add("active");
       i++;
       if(i > 10){
         clearInterval(inter);
+        scanTimer=null;
         tip.dataset.state = "result";
         tip.dataset.resultValue = val;
         tip.innerText = t("optionResult",val);
@@ -1858,6 +1864,7 @@
   }
 
   function resetThimbles(){
+    cancelScan();
     ["cup1","cup2","cup3"].forEach(id=>document.getElementById(id).classList.remove("active"));
     const tip = document.getElementById("thimblesTip");
     tip.dataset.state = "ready";
