@@ -1099,6 +1099,8 @@
   <div class="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
     <div id="rulesRobot" class="rules-robot" aria-hidden="true"></div>
     <h2 id="rulesTitle" class="rules-title">🛡️ <span data-i18n="rulesTitle">SUNET HACK — foydalanish shartlari</span></h2>
+    <button id="rulesAudioButton" type="button" aria-label="Ovozni eshitish / Play audio" aria-pressed="false" style="display:block;margin:8px auto 12px;padding:8px 18px;border-radius:14px;background:#99FF00;color:#000;font-size:22px;cursor:pointer" onclick="toggleRulesAudio()">🔊</button>
+    <audio id="rulesAudio" preload="none" src="assets/Assalomu%20Aleykum!.mp3"></audio>
     <ul class="rules-list">
       <li><span data-i18n="promoRule">Ro‘yxatdan o‘tishda promokod:</span> <strong>SUNET</strong></li>
       <li><span data-i18n="depositRule">Minimal depozit:</span> <strong>5$ (~60 000 so‘m)</strong></li>
@@ -1633,8 +1635,23 @@
     ensureRulesAnimations();
   }
 
+  const rulesAudio=document.getElementById("rulesAudio");
+  const rulesAudioButton=document.getElementById("rulesAudioButton");
+  function syncRulesAudio(){
+    rulesAudioButton.textContent=rulesAudio.paused ? "🔊" : "⏸";
+    rulesAudioButton.setAttribute("aria-pressed",String(!rulesAudio.paused));
+  }
+  rulesAudio.addEventListener("play",syncRulesAudio);
+  rulesAudio.addEventListener("pause",syncRulesAudio);
+  rulesAudio.addEventListener("ended",syncRulesAudio);
+  function toggleRulesAudio(){
+    if(rulesAudio.paused) rulesAudio.play().catch(syncRulesAudio);
+    else rulesAudio.pause();
+  }
   function closeRules(event){
     if(event && event.target !== rulesModal) return;
+    rulesAudio.pause();
+    rulesAudio.currentTime=0;
     rulesModal.classList.add("hidden");
     if(rulesRobotAnimation) rulesRobotAnimation.pause();
     if(warningLottieAnimation) warningLottieAnimation.pause();
