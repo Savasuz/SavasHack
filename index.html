@@ -190,7 +190,9 @@
   .info-rules-animation{width:100%;height:100%;pointer-events:none}
 
   .message-btn{position:absolute;left:0;top:50%;transform:translateY(-50%);width:40px;height:40px;padding:7px;border:0;border-radius:50%;color:#dff8ff;background:rgba(7,77,112,.82);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 16px rgba(51,214,255,.18)}
-  .message-btn svg{width:24px;height:24px;fill:currentColor}
+  .message-btn{background:transparent!important;box-shadow:none;padding:0;overflow:visible}
+  .message-btn #notificationBell svg{width:100%;height:100%;fill:initial}
+  .message-badge{z-index:2}
   .message-badge{position:absolute;top:1px;right:1px;width:10px;height:10px;border-radius:50%;background:#ff405d;border:2px solid #07111f;box-shadow:0 0 8px rgba(255,64,93,.8)}
   .notification-overlay{position:fixed;inset:0;z-index:96;display:grid;place-items:center;padding:22px;background:rgba(0,3,10,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .notification-modal{position:relative;width:min(100%,360px);max-height:85dvh;overflow-y:auto;padding:22px;border-radius:22px;border:1px solid rgba(100,155,225,.25);background:linear-gradient(155deg,#0d1c30,#080f1e);box-shadow:0 24px 70px rgba(0,0,0,.55);text-align:left}
@@ -1029,7 +1031,7 @@
   <div class="panel">
     <div class="panel-heading">
       <button id="messageButton" class="message-btn" type="button" onclick="openAnnouncement()" aria-label="Xabarlar">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 17.5c-1.2-1.3-2-2.7-2-6A6 6 0 0 0 6 11.5c0 3.3-.8 4.7-2 6-.5.6-.1 1.5.7 1.5h14.6c.8 0 1.2-.9.7-1.5ZM9.8 20a2.3 2.3 0 0 0 4.4 0H9.8Z"/></svg>
+        <span id="notificationBell" style="position:absolute;inset:0;pointer-events:none"></span>
         <span id="messageBadge" class="message-badge hidden" aria-hidden="true"></span>
       </button>
       <div class="title">SUNET</div>
@@ -1443,6 +1445,19 @@
   let aviatorRemoteRequest = null;
   const ANNOUNCEMENT_READ_KEY = "sunetAnnouncementReadV1";
   let currentAnnouncement = null;
+  let bellAnimation=null,bellUnread=false;
+  if(window.lottie){
+    bellAnimation=lottie.loadAnimation({container:document.getElementById("notificationBell"),renderer:"svg",loop:true,autoplay:false,path:"assets/notification-bell.json"});
+    bellAnimation.addEventListener("DOMLoaded",()=>syncNotificationBell(bellUnread));
+  }
+  function syncNotificationBell(unread){
+    bellUnread=unread;
+    document.getElementById("messageBadge").classList.toggle("hidden",!unread);
+    if(bellAnimation){
+      if(unread && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) bellAnimation.play();
+      else bellAnimation.goToAndStop(0,true);
+    }
+  }
 
   function applyAnnouncement(item){
     const text = String(item && item.text || "").trim();
@@ -1451,7 +1466,7 @@
       currentAnnouncement = null;
       document.getElementById("announcementText").textContent = t("noNews");
       document.getElementById("announcementTime").textContent = "";
-      document.getElementById("messageBadge").classList.add("hidden");
+      syncNotificationBell(false);
       return;
     }
     const id = String(item.id || createdAt);
@@ -1459,7 +1474,7 @@
     document.getElementById("announcementText").textContent = text;
     document.getElementById("announcementTime").textContent = new Date(createdAt).toLocaleString(aviatorLocale());
     const seen = localStorage.getItem(ANNOUNCEMENT_READ_KEY) === id;
-    document.getElementById("messageBadge").classList.toggle("hidden",seen);
+    syncNotificationBell(!seen);
   }
 
   let christmasNewsAnimation=null;
@@ -1469,7 +1484,7 @@
       document.getElementById("announcementTime").textContent = "";
     }else{
       localStorage.setItem(ANNOUNCEMENT_READ_KEY,currentAnnouncement.id);
-      document.getElementById("messageBadge").classList.add("hidden");
+      syncNotificationBell(false);
     }
     pauseSceneEffects();
     document.getElementById("announcementModal").classList.remove("hidden");
