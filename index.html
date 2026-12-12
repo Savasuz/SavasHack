@@ -187,7 +187,7 @@
   }
 
   .info-rules-btn{position:absolute;right:0;top:50%;transform:translateY(-50%);width:40px;height:40px;padding:2px;border:0;background:transparent;cursor:pointer;filter:drop-shadow(0 0 8px rgba(51,214,255,.28))}
-  .info-rules-animation{width:100%;height:100%;pointer-events:none}
+  .info-rules-animation{width:100%;height:100%;pointer-events:none;filter:invert(1)}
 
   .message-btn{position:absolute;left:0;top:50%;transform:translateY(-50%);width:40px;height:40px;padding:7px;border:0;border-radius:50%;color:#dff8ff;background:rgba(7,77,112,.82);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 16px rgba(51,214,255,.18)}
   .message-btn{background:transparent!important;box-shadow:none;padding:0;overflow:visible}
@@ -1388,9 +1388,17 @@
     infoRulesLottie = lottie.loadAnimation({
       container:infoRulesAnimation,
       renderer:"svg",
-      loop:!lowPowerMode,
-      autoplay:true,
-      path:"assets/info.json?v=1"
+      loop:false,
+      autoplay:false,
+      path:"assets/rules-button-play-stop.json"
+    });
+    const animateRulesButton=()=>{
+      if(document.hidden || menuScreen.classList.contains("hidden") || hasOpenModal() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      infoRulesLottie.goToAndPlay(0,true);
+    };
+    infoRulesLottie.addEventListener("DOMLoaded",()=>{
+      infoRulesLottie.goToAndStop(0,true);
+      setInterval(animateRulesButton,5000);
     });
   }
 
@@ -1925,7 +1933,7 @@
 
   function resumeMenuAnimations(){
     if(menuScreen.classList.contains("hidden") || hasOpenModal()) return;
-    [androidButtonLottie,activityLottie,infoRulesLottie].forEach(animation=>{
+    [androidButtonLottie,activityLottie].forEach(animation=>{
       if(animation && !lowPowerMode) animation.play();
     });
   }
