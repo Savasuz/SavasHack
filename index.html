@@ -787,6 +787,7 @@
   }
 
   .rules-modal{
+    position:relative;
     width:100%;
     max-width:360px;
     padding:22px 20px 19px;
@@ -807,9 +808,10 @@
   }
 
   .rules-robot{
-    width:150px;
-    height:82px;
-    margin:0 auto 8px;
+    width:min(100%,220px);
+    aspect-ratio:1500/934;
+    height:auto;
+    margin:12px auto 12px;
   }
 
   .rules-list{
@@ -1098,10 +1100,9 @@
 </div>
 
 <div id="rulesModal" class="rules-overlay hidden" onclick="closeRules(event)">
-  <div class="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+  <div class="rules-modal" role="dialog" aria-modal="true" aria-label="SUNET HACK">
     <div id="rulesRobot" class="rules-robot" aria-hidden="true"></div>
-    <h2 id="rulesTitle" class="rules-title">🛡️ <span data-i18n="rulesTitle">SUNET HACK — foydalanish shartlari</span></h2>
-    <button id="rulesAudioButton" type="button" aria-label="Ovozni eshitish / Play audio" aria-pressed="false" style="display:block;position:relative;margin:0 auto;width:76px;height:76px;padding:0;border:0;background:transparent!important;box-shadow:none;cursor:pointer" onclick="toggleRulesAudio()"><span id="rulesPlayIcon" style="position:absolute;inset:0;pointer-events:none">▶</span><span id="rulesRecordingIcon" style="position:absolute;inset:0;pointer-events:none;display:none">⏸</span></button>
+    <button id="rulesAudioButton" type="button" aria-label="Ovozni eshitish / Play audio" aria-pressed="false" style="display:block;position:absolute;top:8px;right:8px;margin:0;width:54px;height:54px;z-index:2;padding:0;border:0;background:transparent!important;box-shadow:none;cursor:pointer" onclick="toggleRulesAudio()"><span id="rulesPlayIcon" style="position:absolute;inset:0;pointer-events:none">▶</span><span id="rulesRecordingIcon" style="position:absolute;inset:0;pointer-events:none;display:none">⏸</span></button>
     <audio id="rulesAudio" preload="none" src="assets/Assalomu%20Aleykum!.mp3"></audio>
     <ul class="rules-list">
       <li><span data-i18n="promoRule">Ro‘yxatdan o‘tishda promokod:</span> <strong>SUNET</strong></li>
@@ -1624,7 +1625,7 @@
         renderer:"svg",
         loop:!lowPowerMode,
         autoplay:false,
-        path:"assets/robot-working.json"
+        path:"assets/rules-api.json"
       });
     }
     if(!warningLottieAnimation){
