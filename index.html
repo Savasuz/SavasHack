@@ -1099,7 +1099,7 @@
   <div class="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
     <div id="rulesRobot" class="rules-robot" aria-hidden="true"></div>
     <h2 id="rulesTitle" class="rules-title">🛡️ <span data-i18n="rulesTitle">SUNET HACK — foydalanish shartlari</span></h2>
-    <button id="rulesAudioButton" type="button" aria-label="Ovozni eshitish / Play audio" aria-pressed="false" style="display:block;margin:8px auto 12px;padding:8px 18px;border-radius:14px;background:#99FF00;color:#000;font-size:22px;cursor:pointer" onclick="toggleRulesAudio()">🔊</button>
+    <button id="rulesAudioButton" type="button" aria-label="Ovozni eshitish / Play audio" aria-pressed="false" style="display:block;position:relative;margin:0 auto;width:76px;height:76px;padding:0;border:0;background:transparent!important;box-shadow:none;cursor:pointer" onclick="toggleRulesAudio()"><span id="rulesPlayIcon" style="position:absolute;inset:0;pointer-events:none">▶</span><span id="rulesRecordingIcon" style="position:absolute;inset:0;pointer-events:none;display:none">⏸</span></button>
     <audio id="rulesAudio" preload="none" src="assets/Assalomu%20Aleykum!.mp3"></audio>
     <ul class="rules-list">
       <li><span data-i18n="promoRule">Ro‘yxatdan o‘tishda promokod:</span> <strong>SUNET</strong></li>
@@ -1633,12 +1633,27 @@
     pauseSceneEffects();
     rulesModal.classList.remove("hidden");
     ensureRulesAnimations();
+    syncRulesAudio();
   }
 
   const rulesAudio=document.getElementById("rulesAudio");
   const rulesAudioButton=document.getElementById("rulesAudioButton");
+  const rulesPlayIcon=document.getElementById("rulesPlayIcon");
+  const rulesRecordingIcon=document.getElementById("rulesRecordingIcon");
+  let rulesPlayAnimation=null,rulesRecordingAnimation=null;
+  if(window.lottie){
+    rulesPlayIcon.textContent="";
+    rulesRecordingIcon.textContent="";
+    rulesPlayAnimation=lottie.loadAnimation({container:rulesPlayIcon,renderer:"svg",loop:true,autoplay:false,path:"assets/rules-play.json"});
+    rulesRecordingAnimation=lottie.loadAnimation({container:rulesRecordingIcon,renderer:"svg",loop:true,autoplay:false,path:"assets/rules-recording.json"});
+  }
   function syncRulesAudio(){
-    rulesAudioButton.textContent=rulesAudio.paused ? "🔊" : "⏸";
+    const playing=!rulesAudio.paused && !rulesAudio.ended;
+    const visible=!rulesModal.classList.contains("hidden");
+    rulesPlayIcon.style.display=playing?"none":"block";
+    rulesRecordingIcon.style.display=playing?"block":"none";
+    if(rulesPlayAnimation){if(visible&&!playing)rulesPlayAnimation.play();else rulesPlayAnimation.pause();}
+    if(rulesRecordingAnimation){if(visible&&playing)rulesRecordingAnimation.play();else rulesRecordingAnimation.pause();}
     rulesAudioButton.setAttribute("aria-pressed",String(!rulesAudio.paused));
   }
   rulesAudio.addEventListener("play",syncRulesAudio);
@@ -1653,6 +1668,7 @@
     rulesAudio.pause();
     rulesAudio.currentTime=0;
     rulesModal.classList.add("hidden");
+    syncRulesAudio();
     if(rulesRobotAnimation) rulesRobotAnimation.pause();
     if(warningLottieAnimation) warningLottieAnimation.pause();
     resumeSceneEffects();
